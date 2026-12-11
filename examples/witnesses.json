@@ -1,0 +1,4 @@
+[
+  {"cart": "qa-cut", "observed": ["seam", "tear"], "present": ["seam", "tear"], "expected": "hold"},
+  {"cart": "qa-clean", "observed": ["seam", "tear"], "present": [], "expected": "release"}
+]

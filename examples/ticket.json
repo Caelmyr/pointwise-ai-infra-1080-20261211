@@ -1,0 +1,7 @@
+{
+  "shift": "day-a",
+  "cart": "new-104",
+  "mode": "qr",
+  "observed": ["seam", "tear"],
+  "present": ["tear", "seam"]
+}

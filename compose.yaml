@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    ports:
+      - "22230:22230"
+    volumes:
+      - ./var:/app/var

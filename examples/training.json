@@ -1,0 +1,14 @@
+{
+  "generation": "mezzanine",
+  "features": ["seam", "tear"],
+  "shards": [
+    {
+      "key": "cart-check-a",
+      "rows": [
+        {"event": "e101", "generation": "mezzanine", "state": "train", "label": "hold", "weight": 4, "tags": ["tear", "seam"]},
+        {"event": "e102", "generation": "mezzanine", "state": "train", "label": "release", "weight": 3, "tags": []},
+        {"event": "spare-3", "generation": "mezzanine", "state": "pad", "label": null, "weight": 0, "tags": []}
+      ]
+    }
+  ]
+}
