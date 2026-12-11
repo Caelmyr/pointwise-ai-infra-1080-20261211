@@ -37,6 +37,25 @@ python3 -m sortfolio read --input examples/ticket.json
 
 `--db` 在动作名前传入，可以指定不同的班次台账文件。`bench` 输出文件数、拟合 P95、吞吐和临时内存峰值。`fuzz` 以固定种子模拟复检重发和换片，核对到件指纹及冲突拒收。
 
+## 开班封卡
+
+`open-shift` 是开班的正常入口。调用方只给本班编号、训练批拟合模型、独立全项质检单 `quality` 和开班实际待处理票 `pending`，程序自己在 `paper`（只查 `seam` 的旧纸票读板）和 `qr`（全项检查位）之间选一套载体并签封：两套候选卡分别模拟全部待处理票，自动动作数最多的一套胜出，打平时偏向全项 `qr`。选择依据、采用的读板和质检结论随班次落盘，`shift-opening` 可在重启后按班号查回；只读预演用 `plan-opening`，不占用班次。质检失败（缺已确认的 `hold`/`release`、质检车号与待处理名单重复、或去向不吻合）时整个请求被拒绝，不写封卡。
+
+```sh
+python3 -m sortfolio open-shift --input opening-request.json
+python3 -m sortfolio shift-opening --input <(printf '{"shift":"day-a"}')
+```
+
+签封后的班次直接走正常 `scan`、`read`、`receipts` 和 `floor-report`。回执里的 `mode` 是票据载体、`reader_mode` 是实际读板；两者不同的票进 `review-cart` 并带 `carrier-unavailable` 原因，交人工台处理，系统不会替没查的迹象补造读数。旧的 `seal`、`seal-reviewed` 值班入口保留供维护。
+
+## 现场验证
+
+仓库内置一条端到端复验脚本，覆盖整包/不均匀拆片拟合一致性、两载体同到班次的扫描与读回、旧纸票已查无与未检查迹象的去向差异、跨班换卡复查以及质检失败不占班次：
+
+```sh
+python3 -I scripts/field_verification.py
+```
+
 ## 资料
 
 - [数据和读板协议](docs/SPEC.md)

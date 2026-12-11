@@ -9,6 +9,7 @@ from ..labels import token
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS cards(shift TEXT PRIMARY KEY, card TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS openings(shift TEXT PRIMARY KEY, record TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS receipts(
     seq INTEGER PRIMARY KEY,
     shift TEXT NOT NULL REFERENCES cards(shift),
@@ -61,6 +62,33 @@ class TrayLog:
             if previous is None:
                 connection.execute('INSERT INTO cards(shift,card) VALUES (?,?)', (card.shift, value))
         return prepared
+
+    def open_shift(self, plan):
+        """Seal the chosen card and its selection basis in one transaction."""
+        prepared = plan.card.wire()
+        card_value = json_text(prepared)
+        opening = plan.record(prepared['fingerprint'])
+        opening_value = json_text(opening)
+        with self.session(write=True) as connection:
+            previous = connection.execute('SELECT card FROM cards WHERE shift=?', (plan.shift,)).fetchone()
+            if previous and previous[0] != card_value:
+                raise Conflict('shift already sealed')
+            if previous is None:
+                connection.execute('INSERT INTO cards(shift,card) VALUES (?,?)', (plan.shift, card_value))
+            connection.execute('INSERT OR IGNORE INTO openings(shift,record) VALUES(?,?)',
+                               (plan.shift, opening_value))
+            stored = connection.execute('SELECT record FROM openings WHERE shift=?', (plan.shift,)).fetchone()
+            if stored[0] != opening_value:
+                raise Conflict('shift opening basis conflicts with the sealed card')
+        return {'state': 'sealed', 'card': prepared, 'opening': opening}
+
+    def read_opening(self, shift):
+        token(shift, 'shift')
+        with self.session() as connection:
+            stored = connection.execute('SELECT record FROM openings WHERE shift=?', (shift,)).fetchone()
+        if stored is None:
+            raise Unknown('no programmatic opening for shift')
+        return json.loads(stored[0])
 
     @staticmethod
     def find(connection, shift):

@@ -1,6 +1,6 @@
 """Coordinate an offline shift's fitting, engraved cards and receipt operations."""
 from ..cards import Seal, available_cards, compare, crates, handover, portable_size, unpack
-from ..docks import Ticket, destination_plan, pallet, preview_tray, reconcile, scanner_repair, sort_cart, transfer_round, unload
+from ..docks import Ticket, destination_plan, pallet, plan_opening, preview_tray, reconcile, scanner_repair, sort_cart, transfer_round, unload
 from ..labels import Batch, change_between, local_repairs, roster_match
 from ..likelihood import acceptance, compare_fits, fit, heldout_counts, measure_coverage, sensitivity, station_statistics
 from ..logbook import check_db, compare_snapshots, floor_report, route_sheet, snapshot
@@ -64,10 +64,13 @@ STATIC = {
     'evidence-bounds': odds_limits,
     'reconcile-belts': lambda body: reconcile(body['expected'], body['observed']),
     'plan-belts': lambda body: destination_plan(body['receipts']),
+    'plan-opening': lambda body: plan_opening(body).preview(),
 }
 REGISTER = {
     'seal': lambda store, body: store.seal(Seal.load(body)),
     'seal-reviewed': checked_card,
+    'open-shift': lambda store, body: store.open_shift(plan_opening(body)),
+    'shift-opening': lambda store, body: store.read_opening(body['shift']),
     'card': lambda store, body: store.card(body['shift']).wire(),
     'reader-plan': lambda store, body: store.card(body['shift']).print_spec(),
     'scan': lambda store, body: store.route(Ticket.load(body), sort_cart),

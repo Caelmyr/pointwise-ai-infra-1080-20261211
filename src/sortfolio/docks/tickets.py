@@ -42,7 +42,12 @@ def sort_cart(card, ticket):
     else:
         if set(card.observes) != ticket.observed:
             raise ValueError('ticket inspections do not match the reader plan')
-        outcome = infer(card.model, ticket.wire())
+        # Only actually inspected positions may move the odds. An absent
+        # position means "not checked" and contributes no factor, so a reader
+        # can never invent a negative reading for an indicator nobody looked at.
+        outcome = infer(card.model, ticket.wire(), include_unchecked=False)
+    outcome['mode'] = ticket.mode
+    outcome['reader_mode'] = card.mode
     return dict(outcome, cart=ticket.cart, shift=ticket.shift, belt=BELTS[outcome['action']],
                 card_fingerprint=card.wire()['fingerprint'])
 

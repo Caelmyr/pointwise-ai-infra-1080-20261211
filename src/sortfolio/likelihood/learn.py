@@ -54,18 +54,13 @@ def station_statistics(body):
 
 
 def learn(body):
+    # Pool the canonical, de-duplicated event identities. Re-cutting the same
+    # batch into different shards (or re-sending legal duplicates) must not
+    # change any fitted value, so smoothing is applied once on the whole
+    # shipment rather than averaged from per-shard estimates.
     batch, features, generation = register_input(body)
-    masses = dict.fromkeys(CLASSES, 0)
-    sums = {name: dict.fromkeys(sorted(features), Fraction()) for name in CLASSES}
-    for source in batch.stations:
-        station = Tally.on(source.rows, features, generation)
-        for label, mass in station.class_mass.items():
-            masses[label] += mass
-            for feature in station.features:
-                sums[label][feature] += mass * station.rate(label, feature)
-    probabilities = {}
-    for label in CLASSES:
-        probabilities[label] = {tag: str(weighted / masses[label]) if masses[label] else '1/2'
-                                for tag, weighted in sums[label].items()}
-    return {'features': sorted(features), 'generation': generation,
-            'class_mass': masses, 'conditional': probabilities}
+    tally = Tally.on(batch.events, features, generation)
+    return {'features': list(tally.features), 'generation': generation,
+            'class_mass': tally.class_mass,
+            'conditional': {label: {tag: str(tally.rate(label, tag)) for tag in tally.features}
+                            for label in CLASSES}}
